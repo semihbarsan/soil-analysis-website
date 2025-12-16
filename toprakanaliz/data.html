@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toprak Analiz Verileri</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f9fc;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .location-info {
+            font-size: 18px;
+            color: #2c3e50;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .value {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #2c3e50;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        button.stop {
+            background-color: #e74c3c;
+        }
+        button.stop:hover {
+            background-color: #c0392b;
+        }
+        button.save {
+            background-color: #3498db;
+        }
+        button.save:hover {
+            background-color: #2980b9;
+        }
+        button.home {
+            background-color: #9b59b6;
+        }
+        button.home:hover {
+            background-color: #8e44ad;
+        }
+        button.settings {
+            background-color: #f39c12;
+        }
+        button.settings:hover {
+            background-color: #d35400;
+        }
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            resize: vertical;
+            min-height: 80px;
+        }
+        .comments {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .comment {
+            padding: 8px;
+            margin: 5px 0;
+            border-left: 4px solid #3498db;
+            background: #ebf5fb;
+        }
+        .warning-modal {
+            display: none;
+            position: fixed;
+            z-index: 2;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .warning-content {
+            background-color: #fefefe;
+            margin: 20% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 400px;
+        }
+        .warning-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .settings-modal {
+            display: none;
+            position: fixed;
+            z-index: 2;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .settings-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 500px;
+        }
+        .settings-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .form-group input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .settings-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Toprak Analiz Verileri</h1>
+        <div class="location-info" id="locationInfo"></div>
+    </div>
+
+    <div class="controls">
+        <div>
+            <button class="home" id="homeBtn">Ana Sayfa</button>
+            <button class="settings" id="settingsBtn">IP Ayarları</button>
+        </div>
+        <div class="control-buttons">
+            <button id="startStopBtn">Veri Almayı Başlat</button>
+            <button id="saveDataBtn" class="save" disabled>Analizi Kaydet</button>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <div class="card">
+            <h2>Sıcaklık</h2>
+            <p class="value" id="tempValue">-- °C</p>
+            <canvas id="tempChart"></canvas>
+        </div>
+        
+        <div class="card">
+            <h2>Nem</h2>
+            <p class="value" id="humidityValue">-- %</p>
+            <canvas id="humidityChart"></canvas>
+        </div>
+        
+        <div class="card">
+            <h2>Işık Şiddeti</h2>
+            <p class="value" id="lightValue">-- %</p>
+            <canvas id="lightChart"></canvas>
+        </div>
+        
+        <div class="card" style="grid-column: span 2;">
+            <h2>Veriye Dayalı Yorumlar</h2>
+            <div class="comments" id="commentBox">
+                <p>Veri alımı başlatılmadı.</p>
+            </div>
+            
+            <h3>Not Ekle</h3>
+            <textarea id="notesInput" placeholder="Bu analizle ilgili notlarınızı buraya yazın..."></textarea>
+        </div>
+    </div>
+
+    <!-- Uyarı Modalı -->
+    <div id="warningModal" class="warning-modal">
+        <div class="warning-content">
+            <h3>Analiz Kaydedilmedi!</h3>
+            <p>Kaydedilmemiş veriler silinecek. Analizi kaydetmek ister misiniz?</p>
+            <div class="warning-buttons">
+                <button id="cancelSaveBtn">Vazgeç</button>
+                <button id="confirmSaveBtn" class="save">Kaydet</button>
+                <button id="discardBtn" class="stop">Kaydetme</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ayarlar Modalı -->
+    <div id="settingsModal" class="settings-modal">
+        <div class="settings-content">
+            <h3>IP Adresi Ayarları</h3>
+            <div class="settings-form">
+                <div class="form-group">
+                    <label for="ipAddressInput">Cihaz IP Adresi:</label>
+                    <input type="text" id="ipAddressInput" placeholder="Örnek: 192.168.1.100">
+                </div>
+                <div class="form-group">
+                    <label for="locationInput">Konum Bilgisi:</label>
+                    <input type="text" id="locationInput" placeholder="Örnek: Bahçe - Güney Taraf">
+                </div>
+            </div>
+            <div class="settings-buttons">
+                <button id="cancelSettingsBtn">İptal</button>
+                <button id="saveSettingsBtn" class="save">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Grafikler ve veri tarihçesi
+        let tempChart, humidityChart, lightChart;
+        const dataHistory = {
+            labels: [],
+            temperature: [],
+            humidity: [],
+            light: [],
+            timestamps: []
+        };
+        const MAX_DATA_POINTS = 15;
+        let isCollecting = false;
+        let dataInterval;
+        let currentLocation = localStorage.getItem('currentLocation') || "Bilinmeyen Konum";
+        let currentIP = localStorage.getItem('currentIP') || "172.20.10.2";
+        let hasUnsavedData = false;
+
+        // Arayüzü güncelle
+        document.getElementById('locationInfo').textContent = `Konum: ${currentLocation}`;
+
+        // DOM Elemanları
+        const homeBtn = document.getElementById('homeBtn');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const startStopBtn = document.getElementById('startStopBtn');
+        const saveDataBtn = document.getElementById('saveDataBtn');
+        const notesInput = document.getElementById('notesInput');
+        const warningModal = document.getElementById('warningModal');
+        const cancelSaveBtn = document.getElementById('cancelSaveBtn');
+        const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+        const discardBtn = document.getElementById('discardBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const ipAddressInput = document.getElementById('ipAddressInput');
+        const locationInput = document.getElementById('locationInput');
+        const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+
+        // Ayarlar modalını aç
+        settingsBtn.addEventListener('click', function() {
+            ipAddressInput.value = currentIP;
+            locationInput.value = currentLocation;
+            settingsModal.style.display = 'block';
+        });
+
+        // Ayarları kaydet
+        saveSettingsBtn.addEventListener('click', function() {
+            const newIP = ipAddressInput.value.trim();
+            const newLocation = locationInput.value.trim();
+            
+            if (newIP && isValidIP(newIP)) {
+                currentIP = newIP;
+                localStorage.setItem('currentIP', currentIP);
+            } else {
+                alert("Geçersiz IP adresi formatı!");
+                return;
+            }
+            
+            if (newLocation) {
+                currentLocation = newLocation;
+                localStorage.setItem('currentLocation', currentLocation);
+                document.getElementById('locationInfo').textContent = `Konum: ${currentLocation}`;
+            }
+            
+            settingsModal.style.display = 'none';
+        });
+
+        // IP adresi doğrulama
+        function isValidIP(ip) {
+            const ipPattern = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+            if (!ipPattern.test(ip)) return false;
+            
+            return ip.split('.').every(segment => {
+                const num = parseInt(segment, 10);
+                return num >= 0 && num <= 255;
+            });
+        }
+
+        // Ayarlar modalını kapat
+        cancelSettingsBtn.addEventListener('click', function() {
+            settingsModal.style.display = 'none';
+        });
+
+        // Renk fonksiyonları
+        function getTempColor(temp) {
+            const ratio = Math.min(1, Math.max(0, (temp - 10) / 30));
+            const red = Math.floor(255 * ratio);
+            const blue = Math.floor(255 * (1 - ratio));
+            return `rgb(${red}, 0, ${blue})`;
+        }
+
+        function getHumidityColor(humidity) {
+            const blue = Math.floor(255 * (1 - humidity/100));
+            return `rgb(50, 100, ${150 + blue})`;
+        }
+
+        function getLightColor(light) {
+            const yellow = Math.floor(255 * (light/100));
+            return `rgb(${yellow}, ${yellow}, 50)`;
+        }
+
+        // Veri çekme fonksiyonu
+        async function fetchSensorData() {
+            try {
+                const response = await fetch(`http://${currentIP}/data`);
+                if (!response.ok) throw new Error('Ağ yanıtı hatalı');
+                
+                const data = await response.json();
+                console.log("Alınan veri:", data);
+                
+                // Güncel değerleri güncelle
+                document.getElementById('tempValue').textContent = `${data.temperature.toFixed(1)} °C`;
+                document.getElementById('humidityValue').textContent = `${data.humidity.toFixed(1)} %`;
+                document.getElementById('lightValue').textContent = `${data.light} %`;
+                
+                // Veri tarihçesini güncelle
+                const now = new Date();
+                const timeString = now.toLocaleTimeString();
+                
+                dataHistory.labels.push(timeString);
+                dataHistory.temperature.push(data.temperature);
+                dataHistory.humidity.push(data.humidity);
+                dataHistory.light.push(data.light);
+                dataHistory.timestamps.push(now.getTime());
+                
+                // Eski verileri temizle
+                if (dataHistory.labels.length > MAX_DATA_POINTS) {
+                    dataHistory.labels.shift();
+                    dataHistory.temperature.shift();
+                    dataHistory.humidity.shift();
+                    dataHistory.light.shift();
+                    dataHistory.timestamps.shift();
+                }
+                
+                // Grafikleri ve yorumları güncelle
+                updateCharts();
+                updateComments(data);
+                hasUnsavedData = true;
+                
+            } catch (error) {
+                console.error("Veri alım hatası:", error);
+                document.getElementById('commentBox').innerHTML = 
+                    `<div class="comment" style="border-color:#e74c3c;">
+                        Veri alınamadı: ${error.message}. Tekrar denenecek...
+                    </div>`
+                ;
+            }
+        }
+
+        // Grafik güncelleme
+        function updateCharts() {
+            // Sıcaklık grafiği
+            if (!tempChart) {
+                tempChart = new Chart(document.getElementById('tempChart'), {
+                    type: 'line',
+                    data: {
+                        labels: dataHistory.labels,
+                        datasets: [{
+                            label: 'Sıcaklık (°C)',
+                            data: dataHistory.temperature,
+                            borderWidth: 2,
+                            borderColor: dataHistory.temperature.map(t => getTempColor(t)),
+                            backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: { y: { beginAtZero: false } }
+                    }
+                });
+            } else {
+                tempChart.data.labels = dataHistory.labels;
+                tempChart.data.datasets[0].data = dataHistory.temperature;
+                tempChart.data.datasets[0].borderColor = dataHistory.temperature.map(t => getTempColor(t));
+                tempChart.update();
+            }
+            
+            // Nem grafiği
+            if (!humidityChart) {
+                humidityChart = new Chart(document.getElementById('humidityChart'), {
+                    type: 'line',
+                    data: {
+                        labels: dataHistory.labels,
+                        datasets: [{
+                            label: 'Nem (%)',
+                            data: dataHistory.humidity,
+                            borderWidth: 2,
+                            borderColor: dataHistory.humidity.map(h => getHumidityColor(h)),
+                            backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: { y: { min: 0, max: 100 } }
+                    }
+                });
+            } else {
+                humidityChart.data.labels = dataHistory.labels;
+                humidityChart.data.datasets[0].data = dataHistory.humidity;
+                humidityChart.data.datasets[0].borderColor = dataHistory.humidity.map(h => getHumidityColor(h));
+                humidityChart.update();
+            }
+            
+            // Işık grafiği
+            if (!lightChart) {
+                lightChart = new Chart(document.getElementById('lightChart'), {
+                    type: 'line',
+                    data: {
+                        labels: dataHistory.labels,
+                        datasets: [{
+                            label: 'Işık Şiddeti (%)',
+                            data: dataHistory.light,
+                            borderWidth: 2,
+                            borderColor: dataHistory.light.map(l => getLightColor(l)),
+                            backgroundColor: 'rgba(255, 206, 86, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: { y: { min: 0, max: 100 } }
+                    }
+                });
+            } else {
+                lightChart.data.labels = dataHistory.labels;
+                lightChart.data.datasets[0].data = dataHistory.light;
+                lightChart.data.datasets[0].borderColor = dataHistory.light.map(l => getLightColor(l));
+                lightChart.update();
+            }
+        }
+
+        // Yorum güncelleme
+        function updateComments(data) {
+            const comments = [];
+            
+            // Sıcaklık yorumları
+            if (data.temperature < 10) {
+                comments.push("Sıcaklık kritik derecede düşük! Bitkiler donma riski altında.");
+            } else if (data.temperature < 18) {
+                comments.push("Sıcaklık biraz düşük, tropikal bitkiler için uygun değil.");
+            } else if (data.temperature > 30) {
+                comments.push("Sıcaklık çok yüksek! Acil sulama ve gölgelendirme gerekli.");
+            } else if (data.temperature > 25) {
+                comments.push("Sıcaklık yüksek, sulama sıklığını artırabilirsiniz.");
+            } else {
+                comments.push("Sıcaklık bitkiler için ideal aralıkta.");
+            }
+            
+            // Nem yorumları
+            if (data.humidity < 30) {
+                comments.push("Nem çok düşük! Acil sulama ve buharlaştırma gerekli.");
+            } else if (data.humidity < 50) {
+                comments.push("Nem biraz düşük, sulama yapılmalı.");
+            } else if (data.humidity > 85) {
+                comments.push("Nem çok yüksek! Mantar riskine karşı havalandırma yapın.");
+            } else if (data.humidity > 70) {
+                comments.push("Nem yüksek, sulamayı azaltabilirsiniz.");
+            } else {
+                comments.push("Nem seviyesi bitkiler için ideal.");
+            }
+            
+            // Işık yorumları
+            if (data.light < 20) {
+                comments.push("Işık şiddeti çok düşük! Bitkiler yeterli fotosentez yapamaz.");
+            } else if (data.light < 40) {
+                comments.push("Işık şiddeti düşük, gölge seven bitkiler için uygun.");
+            } else if (data.light > 80) {
+                comments.push("Işık şiddeti çok yüksek! Bazı bitkilerde yanığa neden olabilir.");
+            } else if (data.light > 60) {
+                comments.push("Işık şiddeti yüksek, güneş seven bitkiler için ideal.");
+            } else {
+                comments.push("Işık şiddeti çoğu bitki için uygun seviyede.");
+            }
+            
+            // Yorumları göster
+            document.getElementById('commentBox').innerHTML = comments
+                .map(c => `<div class="comment">${c}</div>`)
+                .join('');
+        }
+
+        // Veri toplamayı başlat/durdur
+        startStopBtn.addEventListener('click', function() {
+            if (isCollecting) {
+                // Durdur
+                clearInterval(dataInterval);
+                isCollecting = false;
+                startStopBtn.textContent = "Veri Almayı Başlat";
+                startStopBtn.classList.remove('stop');
+                saveDataBtn.disabled = false;
+            } else {
+                // Başlat
+                isCollecting = true;
+                startStopBtn.textContent = "Veri Almayı Durdur";
+                startStopBtn.classList.add('stop');
+                saveDataBtn.disabled = true;
+                
+                // Hemen bir veri al
+                fetchSensorData();
+                
+                // 5 saniyede bir veri almaya devam et
+                dataInterval = setInterval(fetchSensorData, 5000);
+            }
+        });
+
+        // Veriyi kaydet
+        function saveAnalysisData() {
+            const notes = notesInput.value.trim();
+            const comments = Array.from(document.querySelectorAll('#commentBox .comment'))
+                                .map(el => el.textContent);
+            
+            const dataToSave = {
+                location: currentLocation,
+                timestamp: new Date().toISOString(),
+                temperatureData: [...dataHistory.temperature],
+                humidityData: [...dataHistory.humidity],
+                lightData: [...dataHistory.light],
+                timestamps: [...dataHistory.timestamps],
+                comments: comments,
+                notes: notes
+            };
+            
+            // Kayıtlı analizlere ekle
+            const savedAnalyses = JSON.parse(localStorage.getItem('savedAnalyses') || '[]');
+            savedAnalyses.push(dataToSave);
+            localStorage.setItem('savedAnalyses', JSON.stringify(savedAnalyses));
+            
+            // Durumu sıfırla
+            hasUnsavedData = false;
+            notesInput.value = "";
+            saveDataBtn.disabled = true;
+            
+            alert("Analiz başarıyla kaydedildi!");
+        }
+
+        saveDataBtn.addEventListener('click', saveAnalysisData);
+
+        // Ana sayfaya dön butonu
+        homeBtn.addEventListener('click', () => {
+            if (hasUnsavedData) {
+                warningModal.style.display = 'block';
+            } else {
+                window.location.href = 'home.html';
+            }
+        });
+
+        // Uyarı modalı butonları
+        cancelSaveBtn.addEventListener('click', () => {
+            warningModal.style.display = 'none';
+        });
+
+        confirmSaveBtn.addEventListener('click', () => {
+            saveAnalysisData();
+            warningModal.style.display = 'none';
+            window.location.href = 'home.html';
+        });
+
+        discardBtn.addEventListener('click', () => {
+            hasUnsavedData = false;
+            warningModal.style.display = 'none';
+            window.location.href = 'home.html';
+        });
+
+        // Sayfa kapatılırken uyarı
+        window.addEventListener('beforeunload', (e) => {
+            if (hasUnsavedData) {
+                e.preventDefault();
+                e.returnValue = 'Kaydedilmemiş verileriniz var. Sayfadan ayrılmak istediğinize emin misiniz?';
+            }
+        });
+    </script>
+</body>
+</html>

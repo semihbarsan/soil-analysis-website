@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giriş Yap</title>
+  <link rel="icon" href="ikon/logo.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body style="background: linear-gradient(135deg, #2e4e1f, #2e4e1f); display: flex; justify-content: center; align-items: center; height: 100vh;">
+  <div class="login-container">
+    <img src="ikon/user.png" alt="User Icon" />
+    <h2>Giriş Yap</h2>
+    <form id="loginForm">
+      <input type="text" name="username" placeholder="Kullanıcı Adı" required />
+      <input type="password" name="password" placeholder="Şifre" required />
+      <input type="submit" value="Giriş Yap" />
+    </form>
+    <p>Hesabınız yok mu? <a href="signin.html">Kayıt Ol</a></p>
+  </div>
+
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const username = e.target.username.value;
+      const password = e.target.password.value;
+
+      if (username === "semih" && password === "1234") {
+        window.location.href = "home.html";
+      } else {
+        alert("Hatalı kullanıcı adı veya şifre!");
+      }
+    });
+  </script>
+</body>
+</html>
